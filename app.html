@@ -3491,7 +3491,7 @@ const S={consent:{service:false,statistics:false,sensitive:false},showTerms:fals
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V7.5';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V7.6';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4476,18 +4476,18 @@ var USAGE={
  '허브 티 믹스':{special:'tea'}
 };
 var USE_SECT=[
- {k:'meal',ic:'🥤',h:'식사 대신 (대체식)',t:'하루 한 끼 대신, 낱개 1포(또는 3스푼)를 물 300~350㎖에 충분히 섞어 드세요. 섞은 뒤엔 가능한 빨리 드세요.'},
- {k:'premeal',ic:'🍽️',h:'식사 30분 전 ~ 직전',t:'1스푼을 물에 타서(또는 음식에 뿌려) 드세요. 뉴트리밀과 함께 타 드셔도 좋아요. 섞은 뒤엔 가능한 빨리 드세요.'},
  {k:'wake',ic:'☀️',h:'아침 기상 후 또는 식사 직후',t:'물과 함께 1포 드세요.'},
- {k:'아침 식사 직후',ic:'🌅',h:'아침 식사 직후 (물과 함께)',t:''},
- {k:'편한 시간에',ic:'🕐',h:'편한 시간에',t:''},
- {k:'점심 식사 직후',ic:'🌞',h:'점심 식사 직후 (물과 함께)',t:''},
- {k:'저녁 식사 직후',ic:'🌙',h:'저녁 식사 직후 (물과 함께)',t:''},
+ {k:'premeal',ic:'🍽️',h:'식사 30분 전 ~ 직전',t:'1스푼을 물에 타서(또는 음식에 뿌려) 드세요. 뉴트리밀과 함께 타 드셔도 좋아요. 섞은 뒤엔 가능한 빨리 드세요.'},
+ {k:'meal',ic:'🥤',h:'식사 대신 (대체식)',t:'하루 한 끼 대신, 낱개 1포(또는 3스푼)를 물 300~350㎖에 충분히 섞어 드세요. 섞은 뒤엔 가능한 빨리 드세요.'},
+ {k:'아침 식사 직후',ic:'🌅',h:'아침 식사 중 또는 직후 (물과 함께)',t:''},
  {k:'매 식사 직후',ic:'🍚',h:'매 식사 직후',t:''},
+ {k:'점심 식사 직후',ic:'🌞',h:'점심 식사 중 또는 직후 (물과 함께)',t:''},
+ {k:'tea',ic:'☕',h:'식후 (티)',t:'1포를 물 240㎖에 넣어 드세요.'},
+ {k:'저녁 식사 직후',ic:'🌙',h:'저녁 식사 중 또는 직후 (물과 함께)',t:''},
+ {k:'편한 시간에',ic:'🕐',h:'편한 시간에',t:''},
  {k:'wkpre',ic:'🏃',h:'운동 30분 전 ~ 운동 중',t:'1스푼(9g)을 물이나 음료 240㎖에 잘 섞어 드세요.'},
  {k:'wkpost',ic:'💧',h:'운동 중 또는 운동 후',t:'1포를 물 350㎖에 잘 섞어 드세요.'},
- {k:'focus',ic:'🎯',h:'집중이 필요할 때',t:'1포를 시원한 물 240㎖에 잘 섞어 드세요.'},
- {k:'tea',ic:'☕',h:'식후 (티)',t:'1포를 물 240㎖에 넣어 드세요.'}
+ {k:'focus',ic:'🎯',h:'집중이 필요할 때',t:'1포를 시원한 물 240㎖에 잘 섞어 드세요.'}
 ];
 function mhpUsageSpec(pickList){
  var picks=pickList||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
@@ -4619,6 +4619,46 @@ function mhpOpenExternal(){
    setTimeout(function(){ if(!document.hidden && Date.now()-t0<2500){ location.href='intent://'+url.replace(/^https?:\/\//i,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end'; } },1200);   // 안 열리면 크롬 지정으로 재시도
   } else { var w=window.open(url,'_blank'); if(!w)location.href=url; }
  }catch(e){ try{ location.href=url; }catch(e2){} }
+}
+// ===== 결과 공유: 답변을 URL에 담아(링크) 상대방이 같은 결과를 봄 — A2U 등 웹뷰 대응(복사+공유시트+브라우저 열기 폴백) =====
+function mhpEnc(o){try{return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}catch(e){return '';}}
+function mhpDec(s){try{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}catch(e){return null;}}
+function mhpResultLink(){
+ var clone={}; for(var k in S){if(Object.prototype.hasOwnProperty.call(S,k))clone[k]=S[k];}
+ delete clone.name; delete clone.mvName; delete clone.codiName;   // 자유입력(이름 등)은 결과에 영향 없음 → 공유 링크에서 제외
+ var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname):'https://erichappyrich.github.io/nutri-codi/app.html';
+ return base+'?r='+mhpEnc(clone);
+}
+function mhpCopyText(t){
+ return (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(function(){return true;},function(){return false;}):Promise.resolve(false)).then(function(ok){
+  if(ok)return true;
+  try{var ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.focus();ta.select();var r=document.execCommand('copy');document.body.removeChild(ta);return !!r;}catch(e){return false;}
+ });
+}
+function mhpShareResult(){
+ var url=mhpResultLink(); window._shExtUrl=url;
+ var canShare=!!navigator.share;
+ var ov=document.createElement('div'); ov.id='shOv'; ov.style.cssText='position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:10000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 14px';
+ ov.innerHTML='<div style="background:#fff;border-radius:18px;max-width:430px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+  +'<div style="text-align:center"><div style="font-size:12px;font-weight:800;color:var(--teal-d,#13889A);letter-spacing:.04em">USANA · 맞춤영양 코디</div><div style="font-size:21px;font-weight:900;margin-top:3px">결과 공유하기</div></div>'
+  +'<p style="font-size:14px;color:var(--muted,#5B6B82);line-height:1.6;margin:12px 0 10px">아래 링크를 보내면, 상대방이 <b>휴대폰 브라우저에서 똑같은 결과</b>를 볼 수 있어요.</p>'
+  +'<textarea readonly id="shUrl" style="width:100%;box-sizing:border-box;height:72px;font-size:12.5px;color:#3a4a60;border:1.5px solid #dde3e8;border-radius:11px;padding:10px;background:#f6f8fb;resize:none">'+url+'</textarea>'
+  +'<button class="navbtn" id="shCopy" style="width:100%;margin-top:10px;background:#1E3A6B;color:#fff" onclick="mhpDoCopyResult()">📋 링크 복사 → 카톡·문자에 붙여넣기</button>'
+  +(canShare?'<button class="navbtn" style="width:100%;margin-top:8px;background:#17A6B8;color:#fff" onclick="mhpShareSheetResult()">📤 공유하기 (카톡·문자 선택)</button>':'')
+  +'<button class="link" style="width:100%;margin-top:8px" onclick="mhpOpenExternal()">복사·공유가 막혀 있나요? 🌐 브라우저에서 열기</button>'
+  +'<button class="navbtn" style="width:100%;margin-top:8px;background:#eef2f6;color:#333" onclick="var o=document.getElementById(\'shOv\');if(o)o.remove()">닫기</button>'
+  +'</div>';
+ ov.onclick=function(e){if(e.target===ov)ov.remove();};
+ document.body.appendChild(ov);
+}
+function mhpDoCopyResult(){
+ var ta=document.getElementById('shUrl'); var url=ta?ta.value:mhpResultLink();
+ mhpCopyText(url).then(function(ok){ var b=document.getElementById('shCopy'); if(!b)return; if(ok){b.textContent='✅ 복사됐어요! 카톡 대화창에 붙여넣기';b.style.background='#1AA260';}else{ if(ta){ta.focus();ta.select();} b.textContent='⚠️ 위 링크를 길게 눌러 직접 복사해 주세요';b.style.background='#C0392B';} });
+}
+function mhpShareSheetResult(){
+ var url=mhpResultLink();
+ try{ navigator.share({title:'맞춤영양 코디 결과',text:'제 맞춤영양 코디 결과예요 😊',url:url}).catch(function(err){ if(err&&err.name==='AbortError')return; mhpDoCopyResult(); }); }
+ catch(e){ mhpDoCopyResult(); }
 }
 // 안내서 열 때 호출 — 공유 이미지를 미리 준비(클릭 시 mhpDoShare가 즉시 공유)
 function mhpShareWish(){
@@ -4796,6 +4836,7 @@ function showMHP(){
     h+=mhpLifestyle(v,r);
     h+='</div>';
     h+='<p class="leg" style="text-align:center;margin:16px 18px 8px;line-height:1.7">본 결과는 참고용 영양 정보이며 의학적 진단·치료를 대신하지 않습니다.<br>질환·복용 약이 있다면 전문가와 상담 후 섭취하세요.</p>';
+    h+='<div style="margin:6px 18px 2px"><button class="navbtn" style="width:100%;background:#17A6B8;color:#fff" onclick="mhpShareResult()">📤 이 결과 공유하기</button></div>';
     h+='<div style="margin:6px 18px 10px"><button class="navbtn" style="width:100%" onclick="editDetail()">◂ 답변 수정하기</button></div>';
     h+='<div style="margin:0 18px 36px"><button class="link" style="width:100%" onclick="restart()">처음부터 다시</button></div>';
     _resultShow(h);pncWaterAnim();mhpAnimGraph();
@@ -4889,6 +4930,7 @@ function mhpBootImage(picks,kind){
 }
 (function(){
  try{ var mm=/[?&](img|wish)=([^&]*)/.exec(location.search||''); if(mm&&mm[2]){ var picks=decodeURIComponent(mm[2]).split('|').filter(Boolean); if(picks.length){ mhpBootImage(picks, mm[1]==='wish'?'wish':'usage'); return; } } }catch(e){}
+ try{ var rr=/[?&]r=([^&]*)/.exec(location.search||''); if(rr&&rr[1]){ var st=mhpDec(decodeURIComponent(rr[1])); if(st&&typeof st==='object'){ for(var k in st){ if(Object.prototype.hasOwnProperty.call(st,k))S[k]=st[k]; } try{ showMHP(); }catch(e){ render(); } return; } } }catch(e){}
  render();
 })();
 
