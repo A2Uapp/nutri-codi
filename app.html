@@ -3492,7 +3492,7 @@ const S_DEFAULT=JSON.parse(JSON.stringify(S));   // 공유 링크용: 기본값�
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V7.7';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V7.8';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4629,7 +4629,7 @@ function mhpResultLink(){
  var EXCL={name:1,mvName:1,codiName:1,mhpPick:1};
  var diff={};
  for(var k in S){ if(!Object.prototype.hasOwnProperty.call(S,k)||EXCL[k])continue; if(JSON.stringify(S[k])!==JSON.stringify(S_DEFAULT[k]))diff[k]=S[k]; }
- var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname):'https://erichappyrich.github.io/nutri-codi/app.html';
+ var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname):'https://a2uapp.github.io/nutri-codi/app.html';
  return base+'?r='+mhpEnc(diff);
 }
 function mhpCopyText(t){
