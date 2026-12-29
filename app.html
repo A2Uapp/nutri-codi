@@ -3503,7 +3503,7 @@ const S_DEFAULT=JSON.parse(JSON.stringify(S));   // 공유 링크용: 기본값�
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V8.1';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V8.2';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4504,8 +4504,7 @@ var USE_SECT=[
 function mhpUsageSpec(pickList){
  var picks=pickList||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
  var prods=[]; picks.forEach(function(n){
-  if(MHP_SACHET.indexOf(n)>=0)prods.push({sachet:true,n:n});
-  else if(PACK_COMP[n])PACK_COMP[n].forEach(function(c){prods.push({n:c});});
+  if(MHP_SACHET.indexOf(n)>=0 || PACK_COMP[n])prods.push({sachet:true,n:n}); // 모든 '팩'은 팩 그대로(아침/저녁 1포) — 단품으로 쪼개지 않음
   else prods.push({n:n});
  });
  var slot={}; function add(k,p,amt){ if(!slot[k])slot[k]=[]; if(!slot[k].some(function(x){return x.p===p;}))slot[k].push({p:p,amt:amt}); }
@@ -4532,7 +4531,7 @@ function mhpUsage(pickList){
  ov.innerHTML='<div style="background:#fff;border-radius:18px;max-width:440px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
   +'<div style="text-align:center;margin-bottom:4px"><div style="font-size:12px;font-weight:800;color:var(--teal-d);letter-spacing:.04em">USANA · 맞춤영양 코디</div><div style="font-size:21px;font-weight:900;margin-top:3px">제품 섭취 방법 안내</div></div>'
   +'<div style="margin-top:10px">'+body+'</div>'
-  +'<button class="navbtn" style="width:100%;margin-top:14px;background:#17A6B8;color:#fff" onclick="mhpSaveUsageImg()">📥 안내서 이미지 저장</button>'
+  +'<button class="navbtn" style="width:100%;margin-top:14px;background:#17A6B8;color:#fff" onclick="mhpShareUsageLink()">📤 안내서 보내기 (링크)</button>'
   +'<button class="navbtn" style="width:100%;margin-top:9px;background:#eef2f6;color:#333" onclick="var o=document.getElementById(\'useOv\');if(o)o.remove()">닫기</button>'
   +'</div>';
  ov.onclick=function(e){if(e.target===ov)ov.remove();};
@@ -4688,7 +4687,35 @@ function mhpShareUsage(){
  var names=[]; var blocks=secs.map(function(s){ s.items.forEach(function(it){names.push(it.p);}); return {ic:s.ic,header:s.h,note:s.t,items:s.items.map(function(it){return {name:it.p+(it.amt?' · '+it.amt:''),p:it.p};})}; });
  mhpPrepShare({subtitle:'USANA · 맞춤영양 코디',title:'제품 섭취 방법 안내',blocks:blocks,footer:'맞춤영양 코디 · 자세한 사항은 제품 라벨을 확인하세요'},names,'섭취방법안내.png','제품 섭취 방법 안내');
 }
-// 안내서 이미지 저장 — 버튼 1개. 휴대폰 브라우저=공유시트(저장·카톡), 앱 웹뷰=이미지 띄워 '꾹 눌러 저장'(스킴·클립보드·blob 안 씀), PC=자동 다운로드
+// 안내서 링크로 보내기 — 결과공유와 동일한 방식(URL 공유·복사)이라 앱 웹뷰에서도 됨. 받는 분이 열면 ?img= 부팅으로 안내서 그림이 뜸
+function mhpUsageLink(){
+ var picks=window._usagePicks||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
+ var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname):'https://a2uapp.github.io/nutri-codi/app.html';
+ return base+'?img='+encodeURIComponent(picks.join('|'));
+}
+function mhpShareUsageLink(){
+ var picks=window._usagePicks||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
+ if(!picks.length){alert('드실 제품을 하나 이상 선택해 주세요.');return;}
+ var canShare=!!navigator.share;
+ var ov=document.createElement('div'); ov.id='ulOv'; ov.style.cssText='position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:10001;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 14px';
+ ov.innerHTML='<div style="background:#fff;border-radius:18px;max-width:410px;width:100%;padding:24px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+  +'<div style="text-align:center"><div style="font-size:12px;font-weight:800;color:var(--teal-d,#13889A);letter-spacing:.04em">USANA · 맞춤영양 코디</div><div style="font-size:21px;font-weight:900;margin-top:3px">안내서 보내기</div></div>'
+  +'<p style="font-size:14px;color:var(--muted,#5B6B82);line-height:1.65;margin:14px 0 16px;text-align:center">버튼을 누르면 링크가 전달돼요.<br>받는 분이 열면 <b>섭취방법 안내서</b>가 떠요.</p>'
+  +(canShare?'<button class="navbtn" style="width:100%;background:#17A6B8;color:#fff" onclick="mhpUsageShareSheet()">📤 공유하기 (카톡·문자 선택)</button>':'')
+  +'<button class="navbtn" id="ulCopy" style="width:100%;margin-top:'+(canShare?'8px':'0')+';background:#1E3A6B;color:#fff" onclick="mhpUsageCopy()">📋 링크 복사하기</button>'
+  +'<button class="navbtn" style="width:100%;margin-top:8px;background:#eef2f6;color:#333" onclick="var o=document.getElementById(\'ulOv\');if(o)o.remove()">닫기</button>'
+  +'</div>';
+ ov.onclick=function(e){if(e.target===ov)ov.remove();};
+ document.body.appendChild(ov);
+}
+function mhpUsageCopy(){
+ mhpCopyText(mhpUsageLink()).then(function(ok){ var b=document.getElementById('ulCopy'); if(!b)return; if(ok){b.textContent='✅ 복사됐어요! 카톡·문자에 붙여넣기';b.style.background='#1AA260';}else{b.textContent='⚠️ 복사가 안 돼요 — 길게 눌러 복사해 주세요';b.style.background='#C0392B';} });
+}
+function mhpUsageShareSheet(){
+ try{ navigator.share({title:'제품 섭취 방법 안내',text:'제품 섭취 방법 안내서예요 😊',url:mhpUsageLink()}).catch(function(err){ if(err&&err.name==='AbortError')return; mhpUsageCopy(); }); }
+ catch(e){ mhpUsageCopy(); }
+}
+// (구) 안내서 이미지 저장 — 꾹 눌러 저장이 되는 일반 브라우저용으로 함수는 보존
 function mhpSaveUsageImg(){
  var f=window._shF, cv=window._shCv;
  var ua=navigator.userAgent||''; var isMobile=/Android|iPhone|iPad|iPod/i.test(ua);
