@@ -3488,10 +3488,11 @@ const S={consent:{service:false,statistics:false,sensitive:false},showTerms:fals
  alcWeek:[null,null,null,null,null,null,null],alcActive:-1,lastEx:null,lastAlc:null,
  smokeType:'none',smokeAmt:'high',smokeCigs:null,stress:1,mvHas:null,mvStar:0,mvPrice:null,showPrice:false,health:[],meds:[],preg:'',pillOk:'yes',interests:[],
  name:'',mode:'detail',simple:{},riceType:'흰쌀밥',_scrolledEnd:false,simpleShown:false};
+const S_DEFAULT=JSON.parse(JSON.stringify(S));   // 공유 링크용: 기본값과 다른 답변만 담아 링크를 짧게
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V7.6';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V7.7';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4624,10 +4625,12 @@ function mhpOpenExternal(){
 function mhpEnc(o){try{return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}catch(e){return '';}}
 function mhpDec(s){try{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}catch(e){return null;}}
 function mhpResultLink(){
- var clone={}; for(var k in S){if(Object.prototype.hasOwnProperty.call(S,k))clone[k]=S[k];}
- delete clone.name; delete clone.mvName; delete clone.codiName;   // 자유입력(이름 등)은 결과에 영향 없음 → 공유 링크에서 제외
+ // 기본값과 다른 답변만 담아 링크를 짧게. mhpPick(결과서 자동생성되는 제품순위)·자유입력(이름 등)은 제외 — 받는 쪽이 다시 계산.
+ var EXCL={name:1,mvName:1,codiName:1,mhpPick:1};
+ var diff={};
+ for(var k in S){ if(!Object.prototype.hasOwnProperty.call(S,k)||EXCL[k])continue; if(JSON.stringify(S[k])!==JSON.stringify(S_DEFAULT[k]))diff[k]=S[k]; }
  var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname):'https://erichappyrich.github.io/nutri-codi/app.html';
- return base+'?r='+mhpEnc(clone);
+ return base+'?r='+mhpEnc(diff);
 }
 function mhpCopyText(t){
  return (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(function(){return true;},function(){return false;}):Promise.resolve(false)).then(function(ok){
@@ -4636,24 +4639,22 @@ function mhpCopyText(t){
  });
 }
 function mhpShareResult(){
- var url=mhpResultLink(); window._shExtUrl=url;
+ window._shExtUrl=mhpResultLink();
  var canShare=!!navigator.share;
  var ov=document.createElement('div'); ov.id='shOv'; ov.style.cssText='position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:10000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 14px';
- ov.innerHTML='<div style="background:#fff;border-radius:18px;max-width:430px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+ ov.innerHTML='<div style="background:#fff;border-radius:18px;max-width:410px;width:100%;padding:24px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
   +'<div style="text-align:center"><div style="font-size:12px;font-weight:800;color:var(--teal-d,#13889A);letter-spacing:.04em">USANA · 맞춤영양 코디</div><div style="font-size:21px;font-weight:900;margin-top:3px">결과 공유하기</div></div>'
-  +'<p style="font-size:14px;color:var(--muted,#5B6B82);line-height:1.6;margin:12px 0 10px">아래 링크를 보내면, 상대방이 <b>휴대폰 브라우저에서 똑같은 결과</b>를 볼 수 있어요.</p>'
-  +'<textarea readonly id="shUrl" style="width:100%;box-sizing:border-box;height:72px;font-size:12.5px;color:#3a4a60;border:1.5px solid #dde3e8;border-radius:11px;padding:10px;background:#f6f8fb;resize:none">'+url+'</textarea>'
-  +'<button class="navbtn" id="shCopy" style="width:100%;margin-top:10px;background:#1E3A6B;color:#fff" onclick="mhpDoCopyResult()">📋 링크 복사 → 카톡·문자에 붙여넣기</button>'
-  +(canShare?'<button class="navbtn" style="width:100%;margin-top:8px;background:#17A6B8;color:#fff" onclick="mhpShareSheetResult()">📤 공유하기 (카톡·문자 선택)</button>':'')
-  +'<button class="link" style="width:100%;margin-top:8px" onclick="mhpOpenExternal()">복사·공유가 막혀 있나요? 🌐 브라우저에서 열기</button>'
+  +'<p style="font-size:14px;color:var(--muted,#5B6B82);line-height:1.65;margin:14px 0 16px;text-align:center">버튼을 누르면 링크가 전달돼요.<br>상대방은 <b>휴대폰에서 똑같은 결과</b>를 볼 수 있어요.</p>'
+  +(canShare?'<button class="navbtn" style="width:100%;background:#17A6B8;color:#fff" onclick="mhpShareSheetResult()">📤 공유하기 (카톡·문자 선택)</button>':'')
+  +'<button class="navbtn" id="shCopy" style="width:100%;margin-top:'+(canShare?'8px':'0')+';background:#1E3A6B;color:#fff" onclick="mhpDoCopyResult()">📋 링크 복사하기</button>'
+  +'<button class="link" style="width:100%;margin-top:10px" onclick="mhpOpenExternal()">잘 안 되나요? 🌐 브라우저에서 열기</button>'
   +'<button class="navbtn" style="width:100%;margin-top:8px;background:#eef2f6;color:#333" onclick="var o=document.getElementById(\'shOv\');if(o)o.remove()">닫기</button>'
   +'</div>';
  ov.onclick=function(e){if(e.target===ov)ov.remove();};
  document.body.appendChild(ov);
 }
 function mhpDoCopyResult(){
- var ta=document.getElementById('shUrl'); var url=ta?ta.value:mhpResultLink();
- mhpCopyText(url).then(function(ok){ var b=document.getElementById('shCopy'); if(!b)return; if(ok){b.textContent='✅ 복사됐어요! 카톡 대화창에 붙여넣기';b.style.background='#1AA260';}else{ if(ta){ta.focus();ta.select();} b.textContent='⚠️ 위 링크를 길게 눌러 직접 복사해 주세요';b.style.background='#C0392B';} });
+ mhpCopyText(mhpResultLink()).then(function(ok){ var b=document.getElementById('shCopy'); if(!b)return; if(ok){b.textContent='✅ 복사됐어요! 카톡·문자에 붙여넣기';b.style.background='#1AA260';}else{b.textContent='⚠️ 복사가 안 돼요 — 아래 \'브라우저에서 열기\'를 눌러주세요';b.style.background='#C0392B';} });
 }
 function mhpShareSheetResult(){
  var url=mhpResultLink();
