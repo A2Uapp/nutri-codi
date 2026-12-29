@@ -3503,7 +3503,7 @@ const S_DEFAULT=JSON.parse(JSON.stringify(S));   // 공유 링크용: 기본값�
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V8.0';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V8.1';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4532,7 +4532,7 @@ function mhpUsage(pickList){
  ov.innerHTML='<div style="background:#fff;border-radius:18px;max-width:440px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
   +'<div style="text-align:center;margin-bottom:4px"><div style="font-size:12px;font-weight:800;color:var(--teal-d);letter-spacing:.04em">USANA · 맞춤영양 코디</div><div style="font-size:21px;font-weight:900;margin-top:3px">제품 섭취 방법 안내</div></div>'
   +'<div style="margin-top:10px">'+body+'</div>'
-  +'<button class="navbtn" style="width:100%;margin-top:14px;background:#17A6B8;color:#fff" onclick="mhpDoShare()">📤 안내서 이미지로 저장·공유</button>'
+  +'<button class="navbtn" style="width:100%;margin-top:14px;background:#17A6B8;color:#fff" onclick="mhpSaveUsageImg()">📥 안내서 이미지 저장</button>'
   +'<button class="navbtn" style="width:100%;margin-top:9px;background:#eef2f6;color:#333" onclick="var o=document.getElementById(\'useOv\');if(o)o.remove()">닫기</button>'
   +'</div>';
  ov.onclick=function(e){if(e.target===ov)ov.remove();};
@@ -4687,6 +4687,33 @@ function mhpShareUsage(){
  window._shPicks=picks; window._shKind='usage';
  var names=[]; var blocks=secs.map(function(s){ s.items.forEach(function(it){names.push(it.p);}); return {ic:s.ic,header:s.h,note:s.t,items:s.items.map(function(it){return {name:it.p+(it.amt?' · '+it.amt:''),p:it.p};})}; });
  mhpPrepShare({subtitle:'USANA · 맞춤영양 코디',title:'제품 섭취 방법 안내',blocks:blocks,footer:'맞춤영양 코디 · 자세한 사항은 제품 라벨을 확인하세요'},names,'섭취방법안내.png','제품 섭취 방법 안내');
+}
+// 안내서 이미지 저장 — 버튼 1개. 휴대폰 브라우저=공유시트(저장·카톡), 앱 웹뷰=이미지 띄워 '꾹 눌러 저장'(스킴·클립보드·blob 안 씀), PC=자동 다운로드
+function mhpSaveUsageImg(){
+ var f=window._shF, cv=window._shCv;
+ var ua=navigator.userAgent||''; var isMobile=/Android|iPhone|iPad|iPod/i.test(ua);
+ if(cv){
+  if(isMobile && f && navigator.share && (!navigator.canShare||navigator.canShare({files:[f]}))){
+   try{ navigator.share({files:[f],title:'제품 섭취 방법 안내'}).catch(function(err){ if(err&&err.name==='AbortError')return; mhpImgSaveView(cv,f,isMobile); }); return; }catch(e){}
+  }
+  mhpImgSaveView(cv,f,isMobile); return;
+ }
+ // 아직 준비 전이면 즉석 생성 후 바로 보기(공유시트는 사용자 제스처가 끊겨 생략 → 길게눌러 저장)
+ var secs=mhpUsageSpec(window._usagePicks); if(!secs.length){alert('드실 제품을 하나 이상 선택해 주세요.');return;}
+ var names=[]; var blocks=secs.map(function(s){ s.items.forEach(function(it){names.push(it.p);}); return {ic:s.ic,header:s.h,note:s.t,items:s.items.map(function(it){return {name:it.p+(it.amt?' · '+it.amt:''),p:it.p};})}; });
+ var spec={subtitle:'USANA · 맞춤영양 코디',title:'제품 섭취 방법 안내',blocks:blocks,footer:'맞춤영양 코디 · 자세한 사항은 제품 라벨을 확인하세요'};
+ mhpLoadImgs(names).then(function(imgs){ try{ var c=mhpBuildCanvas(spec,imgs); window._shCv=c; mhpImgSaveView(c,null,isMobile); }catch(e){ alert('이미지 생성에 실패했어요.'); } });
+}
+function mhpImgSaveView(cv,f,isMobile){
+ var durl=cv.toDataURL('image/png');
+ if(!isMobile){ try{ var a=document.createElement('a'); a.download='섭취방법안내.png'; a.href=(f?URL.createObjectURL(f):durl); document.body.appendChild(a); a.click(); document.body.removeChild(a); }catch(e){} }
+ var tip=isMobile ? '이미지를 <b style="color:#fff">꾹 눌러</b> \'사진에 저장\'을 선택하세요' : '이미지가 자동으로 저장돼요. (안 되면 이미지에서 우클릭 → \'이미지를 다른 이름으로 저장\')';
+ var ov=document.createElement('div'); ov.id='saveOv'; ov.style.cssText='position:fixed;inset:0;background:rgba(10,16,28,.92);z-index:10002;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:auto;padding:18px 14px';
+ ov.innerHTML='<div style="color:#fff;font-weight:700;font-size:15px;text-align:center;margin:6px 0 12px;max-width:430px;line-height:1.55">'+tip+'</div>'
+  +'<img src="'+durl+'" style="flex:none;width:100%;max-width:430px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.45)">'
+  +'<button class="navbtn" style="flex:none;max-width:430px;width:100%;margin-top:14px;padding:14px 0;background:#eef2f6;color:#333" onclick="var o=document.getElementById(\'saveOv\');if(o)o.remove()">닫기</button>';
+ ov.onclick=function(e){if(e.target===ov)ov.remove();};
+ document.body.appendChild(ov);
 }
 // ===== 시작 화면 창구: 설문 없이 제품만 골라 섭취방법 안내서 만들기 =====
 var PICK_GROUPS=[
