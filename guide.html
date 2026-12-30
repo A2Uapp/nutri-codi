@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>제품 섭취 방법 안내</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="제품 섭취 방법 안내">
+<meta property="og:description" content="유사나 제품을 언제 · 얼마나 드시면 되는지 안내서로 확인하세요">
+<meta property="og:image" content="https://a2uapp.github.io/nutri-codi/og_guide.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://a2uapp.github.io/nutri-codi/guide.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="제품 섭취 방법 안내">
+<meta name="twitter:description" content="유사나 제품을 언제 · 얼마나 드시면 되는지 안내서로 확인하세요">
+<meta name="twitter:image" content="https://a2uapp.github.io/nutri-codi/og_guide.jpg?v=1">
+<style>
+html,body{margin:0;padding:0;height:100%;background:#0E7A8A;font-family:-apple-system,"Noto Sans KR",sans-serif}
+.ld{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:14px}
+.sp{width:34px;height:34px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="ld"><div class="sp"></div><div style="font-weight:700">섭취 방법 안내서 여는 중…</div></div>
+<script>
+/* 안내서 전용 OG 카드 페이지. 카톡 미리보기는 이 페이지의 OG 태그(제품 섭취 방법 안내)로 뜨고,
+   사람이 열면 전달받은 코드(?p= 또는 ?img=)를 그대로 앱(app.html)으로 넘겨 안내서 그림을 보여줌. */
+(function(){
+ try{
+  var q=location.search||'';
+  location.replace('app.html'+(q?q:''));
+ }catch(e){ location.href='app.html'; }
+})();
+</script>
+</body>
+</html>

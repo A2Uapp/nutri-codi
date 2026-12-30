@@ -3503,7 +3503,7 @@ const S_DEFAULT=JSON.parse(JSON.stringify(S));   // 공유 링크용: 기본값�
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V8.5';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V8.6';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4722,7 +4722,8 @@ function mhpAllProd(){ if(window._mhpAll)return window._mhpAll; var a=[]; try{ P
 // 링크를 짧게: 제품 한글 이름 대신 짧은 번호(base36)로 → 문자로 보내도 깔끔. 목록 밖 제품이 있으면 안전하게 기존 ?img= 방식으로
 function mhpUsageLink(){
  var picks=window._usagePicks||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
- var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname):'https://a2uapp.github.io/nutri-codi/app.html';
+ // 안내서는 전용 OG 카드 페이지(guide.html)로 → 카톡 미리보기가 '제품 섭취 방법 안내' 카드로 뜸(결과 공유와 구분)
+ var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname.replace(/[^/]*$/,'')+'guide.html'):'https://a2uapp.github.io/nutri-codi/guide.html';
  var all=mhpAllProd(), ids=[], ok=true;
  for(var i=0;i<picks.length;i++){ var k=all.indexOf(picks[i]); if(k<0){ok=false;break;} ids.push(k.toString(36)); }
  if(ok && picks.length) return base+'?p='+ids.join('.');
