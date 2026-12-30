@@ -3503,7 +3503,7 @@ const S_DEFAULT=JSON.parse(JSON.stringify(S));   // 공유 링크용: 기본값�
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V8.3';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V8.4';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4693,10 +4693,16 @@ function mhpUsageCopyNow(){
  if(!picks.length){alert('드실 제품을 하나 이상 선택해 주세요.');return;}
  mhpCopyText(mhpUsageLink()).then(function(ok){ var b=document.getElementById('useSendBtn'); if(!b)return; if(ok){b.textContent='✅ 링크가 복사되었습니다! 카톡·문자에 붙여넣기';b.style.background='#1AA260';}else{b.textContent='⚠️ 복사가 안 돼요 — 길게 눌러 복사해 주세요';b.style.background='#C0392B';} });
 }
-// 안내서 링크로 보내기 — 결과공유와 동일한 방식(URL 공유·복사)이라 앱 웹뷰에서도 됨. 받는 분이 열면 ?img= 부팅으로 안내서 그림이 뜸
+// 전체 제품의 고정 순서 목록(짧은 번호 코드의 기준) — PICK_GROUPS를 펼쳐 번호 부여
+function mhpAllProd(){ if(window._mhpAll)return window._mhpAll; var a=[]; try{ PICK_GROUPS.forEach(function(g){ g.items.forEach(function(n){ if(a.indexOf(n)<0)a.push(n); }); }); }catch(e){} window._mhpAll=a; return a; }
+// 안내서 링크로 보내기 — 결과공유와 동일한 방식(URL 공유·복사)이라 앱 웹뷰에서도 됨. 받는 분이 열면 부팅으로 안내서 그림이 뜸
+// 링크를 짧게: 제품 한글 이름 대신 짧은 번호(base36)로 → 문자로 보내도 깔끔. 목록 밖 제품이 있으면 안전하게 기존 ?img= 방식으로
 function mhpUsageLink(){
  var picks=window._usagePicks||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
  var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname):'https://a2uapp.github.io/nutri-codi/app.html';
+ var all=mhpAllProd(), ids=[], ok=true;
+ for(var i=0;i<picks.length;i++){ var k=all.indexOf(picks[i]); if(k<0){ok=false;break;} ids.push(k.toString(36)); }
+ if(ok && picks.length) return base+'?p='+ids.join('.');
  return base+'?img='+encodeURIComponent(picks.join('|'));
 }
 function mhpShareUsageLink(){
@@ -5003,6 +5009,7 @@ function mhpBootImage(picks,kind){
  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(go,go);}else go();
 }
 (function(){
+ try{ var mp=/[?&]p=([^&]*)/.exec(location.search||''); if(mp&&mp[1]){ var all=mhpAllProd(); var names=decodeURIComponent(mp[1]).split('.').map(function(c){return all[parseInt(c,36)];}).filter(Boolean); if(names.length){ mhpBootImage(names,'usage'); return; } } }catch(e){}
  try{ var mm=/[?&](img|wish)=([^&]*)/.exec(location.search||''); if(mm&&mm[2]){ var picks=decodeURIComponent(mm[2]).split('|').filter(Boolean); if(picks.length){ mhpBootImage(picks, mm[1]==='wish'?'wish':'usage'); return; } } }catch(e){}
  try{ var rr=/[?&]r=([^&]*)/.exec(location.search||''); if(rr&&rr[1]){ var st=mhpDec(decodeURIComponent(rr[1])); if(st&&typeof st==='object'){ for(var k in st){ if(Object.prototype.hasOwnProperty.call(st,k))S[k]=st[k]; } try{ showMHP(); }catch(e){ render(); } return; } } }catch(e){}
  render();
