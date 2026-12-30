@@ -3503,7 +3503,7 @@ const S_DEFAULT=JSON.parse(JSON.stringify(S));   // 공유 링크용: 기본값�
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V8.8';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V8.9';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4530,7 +4530,8 @@ function mhpWorkToArr(list){ return (list||window._usageEntries||[]).map(functio
 // 항목 목록 → 시기별 섹션(USE_SECT 순서). 보내는쪽 미리보기·받는쪽 렌더 공용
 function mhpSecsFromEntries(entries){
  var all=mhpAllProd(); var has={};
- (entries||[]).forEach(function(e){ var pi=(e.p!==undefined?e.p:e[0]); var si=(e.s!==undefined?e.s:e[1]); var a=(e.a!==undefined?e.a:e[2]); var name=(typeof pi==='number')?all[pi]:pi; if(!name)return; if(typeof si!=='number'||si<0||si>=USE_SECT.length)si=mhpSectIdx('아침 식사 직후'); if(!has[si])has[si]=[]; has[si].push({p:name,amt:a||''}); });
+ var fb=0; for(var j=0;j<USE_SECT.length;j++){ if(USE_SECT[j].k==='아침 식사 직후'){fb=j;break;} }
+ (entries||[]).forEach(function(e){ var pi=(e.p!==undefined?e.p:e[0]); var si=(e.s!==undefined?e.s:e[1]); var a=(e.a!==undefined?e.a:e[2]); var name=(typeof pi==='number')?all[pi]:pi; if(!name)return; if(typeof si!=='number'||si<0||si>=USE_SECT.length)si=fb; if(!has[si])has[si]=[]; has[si].push({p:name,amt:a||''}); });
  var secs=[]; for(var i=0;i<USE_SECT.length;i++){ if(has[i]&&has[i].length)secs.push({ic:USE_SECT[i].ic,h:USE_SECT[i].h,t:USE_SECT[i].t,items:has[i]}); }
  return secs;
 }
