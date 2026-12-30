@@ -3503,7 +3503,7 @@ const S_DEFAULT=JSON.parse(JSON.stringify(S));   // 공유 링크용: 기본값�
 
 const MEALNAME=['아침','점심','저녁','야식'];
 const $=id=>document.getElementById(id);
-const APPVER='V8.7';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
+const APPVER='V8.8';   // 빌드 시 실제 버전으로 치환(현재 보는 파일이 최신인지 확인용)
 let step=0;
 const STEPS=[]; function P(o){STEPS.push(o);}
 
@@ -4518,26 +4518,83 @@ function mhpUsageSpec(pickList){
  var secs=[]; USE_SECT.forEach(function(sec){ var arr=slot[sec.k]; if(arr&&arr.length)secs.push({ic:sec.ic,h:sec.h,t:sec.t,items:arr}); });
  return secs;
 }
+// ===== 섭취 방법 안내 — 보기 + (선택) 섭취량·시기 수정 =====
+function mhpSectIdx(h){ for(var i=0;i<USE_SECT.length;i++){ if(USE_SECT[i].h===h)return i; } return -1; }
+// 수정 작업용 항목 목록: [{p:제품index(또는 이름), s:시기(USE_SECT index), a:섭취량, n:이름}]
+function mhpUsageDefaultEntries(){
+ var secs=mhpUsageSpec(window._usagePicks); var all=mhpAllProd(); var es=[];
+ secs.forEach(function(s){ var si=mhpSectIdx(s.h); s.items.forEach(function(it){ var pi=all.indexOf(it.p); es.push({p:(pi>=0?pi:it.p),s:si,a:it.amt||'',n:it.p}); }); });
+ return es;
+}
+function mhpWorkToArr(list){ return (list||window._usageEntries||[]).map(function(e){ return [e.p,e.s,e.a]; }); }
+// 항목 목록 → 시기별 섹션(USE_SECT 순서). 보내는쪽 미리보기·받는쪽 렌더 공용
+function mhpSecsFromEntries(entries){
+ var all=mhpAllProd(); var has={};
+ (entries||[]).forEach(function(e){ var pi=(e.p!==undefined?e.p:e[0]); var si=(e.s!==undefined?e.s:e[1]); var a=(e.a!==undefined?e.a:e[2]); var name=(typeof pi==='number')?all[pi]:pi; if(!name)return; if(typeof si!=='number'||si<0||si>=USE_SECT.length)si=mhpSectIdx('아침 식사 직후'); if(!has[si])has[si]=[]; has[si].push({p:name,amt:a||''}); });
+ var secs=[]; for(var i=0;i<USE_SECT.length;i++){ if(has[i]&&has[i].length)secs.push({ic:USE_SECT[i].ic,h:USE_SECT[i].h,t:USE_SECT[i].t,items:has[i]}); }
+ return secs;
+}
+function mhpEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 // 섭취 방법 안내 오버레이 (pickList 없으면 결과의 체크 제품 사용)
 function mhpUsage(pickList){
  window._usagePicks=pickList||null;
- var secs=mhpUsageSpec(pickList);
- if(!secs.length){alert('드실 제품을 하나 이상 선택해 주세요.');return;}
- var body=secs.map(function(s){
-  var items=s.items.map(function(it){var img=prodImg(it.p);return '<div style="display:flex;gap:11px;align-items:center;margin-top:9px">'+(img?'<img src="'+img+'" style="width:46px;height:46px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">':'')+'<span style="font-weight:700;font-size:18px">'+it.p+(it.amt?' <span style="color:var(--muted);font-weight:600;font-size:15px">· '+it.amt+'</span>':'')+'</span></div>';}).join('');
-  return '<div style="border-top:1px solid #eef2f0;padding:14px 0"><div style="font-weight:800;font-size:19px">'+s.ic+' '+s.h+'</div>'+(s.t?'<div style="font-size:15px;color:var(--muted);line-height:1.6;margin:6px 0 3px">'+s.t+'</div>':'')+items+'</div>';
- }).join('');
+ var secs0=mhpUsageSpec(pickList);
+ if(!secs0.length){alert('드실 제품을 하나 이상 선택해 주세요.');return;}
+ window._usageEntries=mhpUsageDefaultEntries();
+ window._usageEdited=false; window._usageShort=null;
  var ov=document.createElement('div'); ov.id='useOv'; ov.style.cssText='position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:10000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px';
- ov.innerHTML='<div style="background:#fff;border-radius:18px;max-width:440px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
-  +'<div style="text-align:center;margin-bottom:4px"><div style="font-size:12px;font-weight:800;color:var(--teal-d);letter-spacing:.04em">USANA · 맞춤영양 코디</div><div style="font-size:21px;font-weight:900;margin-top:3px">제품 섭취 방법 안내</div></div>'
-  +'<div style="margin-top:10px">'+body+'</div>'
-  +'<button class="navbtn" id="useSendBtn" style="width:100%;margin-top:14px;background:#17A6B8;color:#fff" onclick="mhpUsageCopyNow()">📤 안내서 보내기 (링크)</button>'
-  +'<button class="navbtn" style="width:100%;margin-top:9px;background:#eef2f6;color:#333" onclick="var o=document.getElementById(\'useOv\');if(o)o.remove()">닫기</button>'
-  +'</div>';
- ov.onclick=function(e){if(e.target===ov)ov.remove();};
  document.body.appendChild(ov);
- try{ mhpShareUsage(); }catch(e){}
+ ov.onclick=function(e){if(e.target===ov)ov.remove();};
+ mhpUsageRender(false);
+ mhpUsagePrebuild();
 }
+function mhpUsageRender(editMode){
+ var ov=document.getElementById('useOv'); if(!ov)return;
+ var inner;
+ if(editMode){
+  var rows=window._usageEntries.map(function(e,i){
+   var name=(typeof e.p==='number')?mhpAllProd()[e.p]:e.p; var img=prodImg(name);
+   var opts=USE_SECT.map(function(sec,si){ return '<option value="'+si+'"'+(si===e.s?' selected':'')+'>'+sec.ic+' '+sec.h+'</option>'; }).join('');
+   return '<div style="border:1px solid #e5e9ef;border-radius:12px;padding:10px 12px;margin-top:10px">'
+     +'<div style="display:flex;gap:9px;align-items:center">'+(img?'<img src="'+img+'" style="width:40px;height:40px;object-fit:cover;border-radius:9px;border:1px solid var(--line)">':'')+'<b style="font-size:16.5px">'+mhpEsc(name)+'</b></div>'
+     +'<div style="display:flex;gap:8px;margin-top:9px;align-items:center">'
+       +'<select onchange="mhpEntSetSect('+i+',this.value)" style="flex:1;min-width:0;padding:9px 8px;border:1.5px solid #e5e9ef;border-radius:9px;font-size:14px;background:#fff">'+opts+'</select>'
+       +'<input value="'+mhpEsc(e.a)+'" oninput="mhpEntSetAmt('+i+',this.value)" placeholder="섭취량" style="width:92px;padding:9px 10px;border:1.5px solid #e5e9ef;border-radius:9px;font-size:15px">'
+       +'<button onclick="mhpEntDel('+i+')" title="삭제" style="flex:none;width:40px;height:40px;border:1.5px solid #f0d4d4;background:#fdf3f3;color:#C0392B;border-radius:9px;font-size:16px;cursor:pointer">🗑</button>'
+     +'</div></div>';
+  }).join('');
+  inner='<div style="background:#fff;border-radius:18px;max-width:460px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+   +'<div style="text-align:center;margin-bottom:4px"><div style="font-size:12px;font-weight:800;color:var(--teal-d);letter-spacing:.04em">USANA · 맞춤영양 코디</div><div style="font-size:21px;font-weight:900;margin-top:3px">섭취량 · 시기 수정</div></div>'
+   +'<div style="font-size:14px;color:var(--muted);line-height:1.6;margin:8px 2px 2px">받는 분에 맞게 <b>시기</b>와 <b>섭취량</b>을 바꾸세요. 바꿀 필요 없으면 그대로 두면 돼요.</div>'
+   +(rows||'<div style="color:var(--muted);margin-top:14px">항목이 없습니다.</div>')
+   +'<button class="navbtn" style="width:100%;margin-top:16px;background:#17A6B8;color:#fff" onclick="mhpUsageEditDone()">✓ 완료 — 미리보기</button>'
+   +'<button class="navbtn" style="width:100%;margin-top:9px;background:#eef2f6;color:#333" onclick="mhpUsageRender(false)">취소</button>'
+   +'</div>';
+ } else {
+  var secs=mhpSecsFromEntries(mhpWorkToArr());
+  var body=secs.map(function(s){
+   var items=s.items.map(function(it){var img=prodImg(it.p);return '<div style="display:flex;gap:11px;align-items:center;margin-top:9px">'+(img?'<img src="'+img+'" style="width:46px;height:46px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">':'')+'<span style="font-weight:700;font-size:18px">'+mhpEsc(it.p)+(it.amt?' <span style="color:var(--muted);font-weight:600;font-size:15px">· '+mhpEsc(it.amt)+'</span>':'')+'</span></div>';}).join('');
+   return '<div style="border-top:1px solid #eef2f0;padding:14px 0"><div style="font-weight:800;font-size:19px">'+s.ic+' '+s.h+'</div>'+(s.t?'<div style="font-size:15px;color:var(--muted);line-height:1.6;margin:6px 0 3px">'+s.t+'</div>':'')+items+'</div>';
+  }).join('');
+  inner='<div style="background:#fff;border-radius:18px;max-width:440px;width:100%;padding:22px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)">'
+   +'<div style="text-align:center;margin-bottom:4px"><div style="font-size:12px;font-weight:800;color:var(--teal-d);letter-spacing:.04em">USANA · 맞춤영양 코디</div><div style="font-size:21px;font-weight:900;margin-top:3px">제품 섭취 방법 안내</div></div>'
+   +(window._usageEdited?'<div style="text-align:center;margin-top:6px"><span style="display:inline-block;background:#E7F6F3;color:#1AA260;font-weight:800;font-size:12.5px;padding:4px 10px;border-radius:20px">✎ 수정됨</span></div>':'')
+   +'<div style="margin-top:10px">'+body+'</div>'
+   +'<button class="navbtn" style="width:100%;margin-top:14px;background:#fff;color:#17A6B8;border:1.5px solid #17A6B8" onclick="mhpUsageRender(true)">✏️ 섭취량 · 시기 수정하기</button>'
+   +'<button class="navbtn" id="useSendBtn" style="width:100%;margin-top:9px;background:#17A6B8;color:#fff" onclick="mhpUsageCopyNow()">📤 안내서 보내기 (링크)</button>'
+   +'<button class="navbtn" style="width:100%;margin-top:9px;background:#eef2f6;color:#333" onclick="var o=document.getElementById(\'useOv\');if(o)o.remove()">닫기</button>'
+   +'</div>';
+ }
+ ov.innerHTML=inner;
+}
+function mhpEntSetSect(i,v){ if(window._usageEntries&&window._usageEntries[i])window._usageEntries[i].s=+v; }
+function mhpEntSetAmt(i,v){ if(window._usageEntries&&window._usageEntries[i])window._usageEntries[i].a=v; }
+function mhpEntDel(i){ if(window._usageEntries){ window._usageEntries.splice(i,1); mhpUsageRender(true); } }
+function mhpUsageEditDone(){
+ try{ var cur=JSON.stringify(mhpWorkToArr()); var def=JSON.stringify(mhpWorkToArr(mhpUsageDefaultEntries())); window._usageEdited=(cur!==def); }catch(e){ window._usageEdited=true; }
+ mhpUsageRender(false); mhpUsagePrebuild();
+}
+function mhpUsagePrebuild(){ window._usageShort=null; try{ mhpUsageLinkShort().then(function(u){window._usageShort=u;}); }catch(e){} try{ mhpShareUsage(); }catch(e){} }
 // ===== 이미지(PNG) 생성 + 공유(카톡/문자 = 모바일 공유시트) · 미지원 시 다운로드 =====
 function mhpRR(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function mhpLoadImgs(names){
@@ -4714,20 +4771,39 @@ function mhpShareUsage(){
 function mhpUsageCopyNow(){
  var picks=window._usagePicks||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
  if(!picks.length){alert('드실 제품을 하나 이상 선택해 주세요.');return;}
- mhpCopyText(mhpUsageLink()).then(function(ok){ var b=document.getElementById('useSendBtn'); if(!b)return; if(ok){b.textContent='✅ 링크가 복사되었습니다! 카톡·문자에 붙여넣기';b.style.background='#1AA260';}else{b.textContent='⚠️ 복사가 안 돼요 — 길게 눌러 복사해 주세요';b.style.background='#C0392B';} });
+ var url=window._usageShort||mhpUsageLink();
+ mhpCopyText(url).then(function(ok){ var b=document.getElementById('useSendBtn'); if(!b)return; if(ok){b.textContent='✅ 링크가 복사되었습니다! 카톡·문자에 붙여넣기';b.style.background='#1AA260';}else{b.textContent='⚠️ 복사가 안 돼요 — 길게 눌러 복사해 주세요';b.style.background='#C0392B';} });
+ if(!window._usageShort){ try{ mhpUsageLinkShort().then(function(u){window._usageShort=u;}); }catch(e){} }
 }
 // 전체 제품의 고정 순서 목록(짧은 번호 코드의 기준) — PICK_GROUPS를 펼쳐 번호 부여
 function mhpAllProd(){ if(window._mhpAll)return window._mhpAll; var a=[]; try{ PICK_GROUPS.forEach(function(g){ g.items.forEach(function(n){ if(a.indexOf(n)<0)a.push(n); }); }); }catch(e){} window._mhpAll=a; return a; }
 // 안내서 링크로 보내기 — 결과공유와 동일한 방식(URL 공유·복사)이라 앱 웹뷰에서도 됨. 받는 분이 열면 부팅으로 안내서 그림이 뜸
 // 링크를 짧게: 제품 한글 이름 대신 짧은 번호(base36)로 → 문자로 보내도 깔끔. 목록 밖 제품이 있으면 안전하게 기존 ?img= 방식으로
+// 안내서는 전용 OG 카드 페이지(guide.html)로 → 카톡 미리보기가 '제품 섭취 방법 안내' 카드로 뜸(결과 공유와 구분)
+function mhpGuideBase(){ return (location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname.replace(/[^/]*$/,'')+'guide.html'):'https://a2uapp.github.io/nutri-codi/guide.html'; }
 function mhpUsageLink(){
+ var base=mhpGuideBase();
+ // 수정했으면 수정 내용을 ?g= 로 담아 보냄(받는 분이 그대로 봄). 안 했으면 짧은 ?p=(제품 번호)
+ if(window._usageEdited && window._usageEntries && window._usageEntries.length){ return base+'?g='+mhpEnc(mhpWorkToArr()); }
  var picks=window._usagePicks||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
- // 안내서는 전용 OG 카드 페이지(guide.html)로 → 카톡 미리보기가 '제품 섭취 방법 안내' 카드로 뜸(결과 공유와 구분)
- var base=(location.origin&&location.origin.indexOf('http')===0)?(location.origin+location.pathname.replace(/[^/]*$/,'')+'guide.html'):'https://a2uapp.github.io/nutri-codi/guide.html';
  var all=mhpAllProd(), ids=[], ok=true;
  for(var i=0;i<picks.length;i++){ var k=all.indexOf(picks[i]); if(k<0){ok=false;break;} ids.push(k.toString(36)); }
  if(ok && picks.length) return base+'?p='+ids.join('.');
  return base+'?img='+encodeURIComponent(picks.join('|'));
+}
+// 수정본 링크를 최대한 짧게: 내장 압축(deflate-raw) → ?g=~… / 압축 불가 환경은 ?g=(일반)로 폴백
+function mhpUsageLinkShort(){
+ return new Promise(function(resolve){
+  try{
+   if(window._usageEdited && window._usageEntries && window._usageEntries.length && typeof CompressionStream!=='undefined'){
+    var json=JSON.stringify(mhpWorkToArr());
+    var cs=new CompressionStream('deflate-raw'); var w=cs.writable.getWriter(); w.write(new TextEncoder().encode(json)); w.close();
+    new Response(cs.readable).arrayBuffer().then(function(buf){ resolve(mhpGuideBase()+'?g=~'+mhpB64u(new Uint8Array(buf))); }, function(){ resolve(mhpUsageLink()); });
+    return;
+   }
+   resolve(mhpUsageLink());
+  }catch(e){ resolve(mhpUsageLink()); }
+ });
 }
 function mhpShareUsageLink(){
  var picks=window._usagePicks||Object.keys(S.mhpPick||{}).filter(function(n){return S.mhpPick[n];});
@@ -5020,7 +5096,7 @@ function showResult(){
 function restart(){step=0;S.mode='detail';S.simple={};S.riceType='흰쌀밥';S.name='';S.interests=[];S.exWeek=[null,null,null,null,null,null,null];S.alcWeek=[null,null,null,null,null,null,null];S.sleepReg='reg';S.sleepBed=23;S.sleepWake=7;S.sleepHours=7;S.sleepFeel=3;S.wakeOften=0;S.napHours=0;S.sex=null;S._bodyEdited=false;S.height=170;S.weight=70;S.abdomen=null;S.thigh=null;S.mvStar=0;S.mvHas=null;S.mvPrice=null;S.mvName='';S.curStar=null;S.codiStar=null;S.codiName='';S.codiApplied=false;S.curSearched=false;S.codiSearched=false;S.bev={물:3,커피:0,차:0,우유:0,요거트:0,두유:0,탄산음료:0,주스:0,스포츠음료:0,에너지음료:0};S.basket=[];S.nightBasket=[];S.dailyAmt=2;S.basketTab='한식';S.nightFreq=0;S.mealsPerDay=3;S.firstMealTime=null;S.meals=[{},{},{},{}];S._scrolledEnd=false;S.mealPhase=[0,0,0,0];$('survey').style.display='block';$('result').style.display='none';$('navbar').style.display='flex';var _tb=document.querySelector('.topbar');if(_tb)_tb.style.display='';render();window.scrollTo(0,0);}
 
 // ?img=제품1|제품2 (또는 ?wish=) → 안내서/희망서 이미지만 전체화면으로. 외부 브라우저로 열어 저장·복사하기 위함(A2U 등 앱 웹뷰 대응)
-function mhpBootImage(picks,kind){
+function mhpBootImage(picks,kind,secsOverride){
  var app=document.getElementById('app'); if(app)app.style.display='none';
  document.body.style.background='#10131f';
  var wrap=document.createElement('div'); wrap.style.cssText='min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 12px 34px;gap:13px';
@@ -5028,11 +5104,17 @@ function mhpBootImage(picks,kind){
  document.body.appendChild(wrap);
  var spec, names=[];
  if(kind==='wish'){ names=picks.slice(); spec={subtitle:'USANA · 맞춤영양 코디',title:'제품 섭취 희망서',blocks:[{items:picks.map(function(n){return {name:n,p:n};})}],footer:'총 '+picks.length+'개 · 맞춤영양 코디'}; }
- else { var secs=mhpUsageSpec(picks); var blocks=secs.map(function(s){ s.items.forEach(function(it){names.push(it.p);}); return {ic:s.ic,header:s.h,note:s.t,items:s.items.map(function(it){return {name:it.p+(it.amt?' · '+it.amt:''),p:it.p};})}; }); spec={subtitle:'USANA · 맞춤영양 코디',title:'제품 섭취 방법 안내',blocks:blocks,footer:'맞춤영양 코디 · 자세한 사항은 제품 라벨을 확인하세요'}; }
+ else { var secs=secsOverride||mhpUsageSpec(picks); var blocks=secs.map(function(s){ s.items.forEach(function(it){names.push(it.p);}); return {ic:s.ic,header:s.h,note:s.t,items:s.items.map(function(it){return {name:it.p+(it.amt?' · '+it.amt:''),p:it.p};})}; }); spec={subtitle:'USANA · 맞춤영양 코디',title:'제품 섭취 방법 안내',blocks:blocks,footer:'맞춤영양 코디 · 자세한 사항은 제품 라벨을 확인하세요'}; }
  var go=function(){ mhpLoadImgs(names).then(function(imgs){ try{ var cv=mhpBuildCanvas(spec,imgs); var el=document.getElementById('_ipImg'); if(el)el.outerHTML='<img src="'+cv.toDataURL('image/png')+'" style="width:100%;max-width:470px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5)">'; }catch(e){ var el2=document.getElementById('_ipImg'); if(el2)el2.textContent='이미지 생성 실패'; } }); };
  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(go,go);}else go();
 }
 (function(){
+ // ?g= : 수정된 섭취 안내(시기·섭취량). '~'=압축본. 받는 분이 열면 수정본 그대로 이미지로 보여줌
+ try{ var mg=/[?&]g=([^&]*)/.exec(location.search||''); if(mg&&mg[1]){ var gval=decodeURIComponent(mg[1]);
+   var gdone=function(ents){ try{ if(ents&&ents.length){ mhpBootImage([], 'usage', mhpSecsFromEntries(ents)); return true; } }catch(e){} return false; };
+   if(gval.charAt(0)==='~'){ if(typeof DecompressionStream!=='undefined'){ var gds=new DecompressionStream('deflate-raw'); var gw=gds.writable.getWriter(); gw.write(mhpUnb64u(gval.slice(1))); gw.close(); new Response(gds.readable).text().then(function(t){ var e=null; try{e=JSON.parse(t);}catch(x){} if(!gdone(e))render(); }, function(){ render(); }); return; } render(); return; }
+   if(gdone(mhpDec(gval)))return;
+ } }catch(e){}
  try{ var mp=/[?&]p=([^&]*)/.exec(location.search||''); if(mp&&mp[1]){ var all=mhpAllProd(); var names=decodeURIComponent(mp[1]).split('.').map(function(c){return all[parseInt(c,36)];}).filter(Boolean); if(names.length){ mhpBootImage(names,'usage'); return; } } }catch(e){}
  try{ var mm=/[?&](img|wish)=([^&]*)/.exec(location.search||''); if(mm&&mm[2]){ var picks=decodeURIComponent(mm[2]).split('|').filter(Boolean); if(picks.length){ mhpBootImage(picks, mm[1]==='wish'?'wish':'usage'); return; } } }catch(e){}
  var _applySt=function(st){ if(st&&typeof st==='object'){ for(var k in st){ if(Object.prototype.hasOwnProperty.call(st,k))S[k]=st[k]; } try{ showMHP(); }catch(e){ render(); } return true; } return false; };
